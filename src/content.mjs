@@ -24,6 +24,7 @@ export const NAV = [
   { href: '/#cost', label: 'cost' },
   { href: '/commands', label: 'commands' },
   { href: '/blog', label: 'blog' },
+  { href: '/pricing', label: 'pricing' },
   { href: 'https://app.moshcode.sh/pit', label: 'moshpit manager', external: true },
 ];
 
@@ -268,8 +269,31 @@ export const FOOTER_LINKS = [
   { label: 'GitHub', href: 'https://github.com/moshcoder/moshcode' },
   { label: 'Commands', href: '/commands' },
   { label: 'Blog', href: '/blog' },
+  { label: 'Pricing', href: '/pricing' },
   { label: 'install.sh', href: '/install.sh' },
   { label: 'llms.txt', href: '/llms.txt' },
   { label: 'Privacy', href: '/privacy' },
   { label: 'Terms', href: '/terms' },
 ];
+
+/**
+ * The pricing page's words. Its numbers are not here: every price, credit count
+ * and channel cost is read from data/pricing.json, which scripts/sync-pricing.mjs
+ * generates from the constants app.moshcode.sh charges by.
+ */
+export const PRICING = {
+  title: 'Pricing · moshcode',
+  heading: 'Free CLI. Prepaid credits for notifications.',
+  lede:
+    'moshcode is MIT licensed and free to install. What has a price on this page is credits on app.moshcode.sh: they pay for the notifications that reach you when a script calls <code>ask()</code> or <code>notify()</code>.',
+  // How each channel the app meters is named on the page; an unlisted one shows its key.
+  channels: {
+    push: 'push',
+    webhook: 'webhook',
+    email: 'email',
+    slack: 'Slack',
+    telegram: 'Telegram',
+    sms: 'SMS',
+  },
+  buyLabel: 'Buy credits on app.moshcode.sh',
+};

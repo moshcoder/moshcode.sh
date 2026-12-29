@@ -4,7 +4,7 @@ import { footerHtml } from '@profullstack/footer';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderHome, renderCommands, renderNotFound, renderLlmsTxt, renderLegal } from './site.mjs';
+import { renderHome, renderCommands, renderNotFound, renderLlmsTxt, renderLegal, renderPricing } from './site.mjs';
 import { renderBlogIndex, renderPost, renderFeed } from './blog.mjs';
 import { POSTS_BY_SLUG, POSTS_NEWEST_FIRST } from './posts.mjs';
 import { SITE, FOOTER_LINKS } from './content.mjs';
@@ -12,6 +12,9 @@ import { createCrawlGate, crawlMiddleware } from './crawl.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMANDS = JSON.parse(readFileSync(resolve(ROOT, 'data/commands.json'), 'utf8'));
+// What app.moshcode.sh charges, written down by scripts/sync-pricing.mjs from
+// the app's own constants. `bun run check` fails when it drifts.
+const PRICING = JSON.parse(readFileSync(resolve(ROOT, 'data/pricing.json'), 'utf8'));
 const VERSION = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).version;
 
 // The canonical installer lives with moshcoding and is the only one a human
@@ -26,6 +29,7 @@ const PAGES = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
   { path: '/commands', changefreq: 'weekly', priority: '0.8' },
   { path: '/blog', changefreq: 'weekly', priority: '0.8' },
+  { path: '/pricing', changefreq: 'monthly', priority: '0.6' },
   { path: '/privacy', changefreq: 'yearly', priority: '0.2' },
   { path: '/terms', changefreq: 'yearly', priority: '0.2' },
 ];
@@ -111,6 +115,7 @@ export function createApp({ crawlGate = createCrawlGate() } = {}) {
 
   app.get('/', (_req, res) => html(res, renderHome(COMMANDS)));
   app.get('/commands', (_req, res) => html(res, renderCommands(COMMANDS)));
+  app.get('/pricing', (_req, res) => html(res, renderPricing(PRICING)));
 
   // The command table as data, for anything that would rather not parse HTML.
   app.get('/commands.json', (_req, res) =>

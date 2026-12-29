@@ -10,7 +10,8 @@
     "dev": "bun --watch src/server.mjs",
     "test": "bun test",
     "sync:commands": "bun scripts/sync-commands.mjs",
-    "check": "bun scripts/sync-commands.mjs --check"
+    "sync:pricing": "bun scripts/sync-pricing.mjs",
+    "check": "bun scripts/sync-commands.mjs --check && bun scripts/sync-pricing.mjs --check"
   },
   "dependencies": {
     "@profullstack/footer": "latest",
