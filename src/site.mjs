@@ -1,7 +1,7 @@
 // Server-side rendering for moshcode.sh. Every page is a string — no client
 // framework, no hydration, one stylesheet and ~1KB of JS for the copy buttons.
 
-import { SITE, NAV, ENGINES, STATS, SECTIONS } from './content.mjs';
+import { SITE, NAV, ENGINES, STATS, SECTIONS, PRICING } from './content.mjs';
 import { LEGAL_EFFECTIVE, PRIVACY_HTML, TERMS_HTML } from './legal.mjs';
 
 // head/foot/terminal/installBox/esc are exported for src/blog.mjs, which builds
@@ -73,7 +73,7 @@ export function head({ title, description, path, extraHead = '', ad = true }) {
 <link rel="stylesheet" href="/style.css">
 <script src="/pwa-register.js" defer></script>
 <script data-site="7fdf1cb0-2240-4709-8896-63262cb35f7f" src="https://crawlproof.com/stats.js" async></script>
-<script type="module" data-webmcp src="https://cdn.jsdelivr.net/npm/@profullstack/webmcp@0/src/embed.js" data-pages='{"home":"/","commands":"/commands","blog":"/blog"}'></script>
+<script type="module" data-webmcp src="https://cdn.jsdelivr.net/npm/@profullstack/webmcp@0/src/embed.js" data-pages='{"home":"/","commands":"/commands","blog":"/blog","pricing":"/pricing"}'></script>
 ${extraHead}
 </head>
 <body>
@@ -239,6 +239,7 @@ Source: ${SITE.repo}
 Registry (Moshpit names): ${SITE.pit}
 Moshpit Manager (claim a name): ${SITE.manager}
 Account: ${SITE.app}
+Pricing: https://${SITE.domain}/pricing
 Blog: https://${SITE.domain}/blog (RSS: https://${SITE.domain}/blog/rss.xml)
 
 ## What it is
@@ -269,6 +270,109 @@ ${data.commands.map((c) => `- moshcode ${c.name}${c.aliases.length ? ` (${c.alia
 
 Every command has help: moshcode help <command>, or moshcode help --json.
 `;
+}
+
+/* ── pricing ─────────────────────────────────────────────────────── */
+
+const count = (n) => Number(n).toLocaleString('en-US');
+/** "$5" for whole dollars, "$7.50" otherwise. */
+export const usd = (n) => (Number.isInteger(n) ? `$${n}` : `$${Number(n).toFixed(2)}`);
+const channelName = (kind) => PRICING.channels[kind] ?? kind;
+/** "push", "push and webhook", "push, webhook and email". */
+const listOf = (words, last = 'and') =>
+  words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${last} ${words.at(-1)}`;
+const sentence = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Paid channels grouped by price, cheapest first: [[1, ['email']], [4, ['slack', 'telegram']], …]. */
+export function paidTiers(channelCost) {
+  const tiers = new Map();
+  for (const [kind, cost] of Object.entries(channelCost)) {
+    if (cost > 0) tiers.set(cost, [...(tiers.get(cost) ?? []), kind]);
+  }
+  return [...tiers.entries()].sort((a, b) => a[0] - b[0]);
+}
+
+/** What a number of credits delivers: "1,000 email, 250 Slack or Telegram, or 83 SMS notifications". */
+export function buys(credits, channelCost) {
+  const parts = paidTiers(channelCost).map(
+    ([cost, kinds]) => `${count(Math.floor(credits / cost))} ${listOf(kinds.map(channelName), 'or')}`,
+  );
+  if (!parts.length) return '';
+  return `${parts.length > 2 ? `${parts.slice(0, -1).join(', ')}, or ${parts.at(-1)}` : parts.join(' or ')} notifications`;
+}
+
+/**
+ * /pricing. `pricing` is data/pricing.json: the app's own constants, written
+ * down by scripts/sync-pricing.mjs. Nothing on the page is a number typed here.
+ */
+export function renderPricing(pricing) {
+  const { signupBonus, channelCost, packs, buy } = pricing;
+  const free = Object.keys(channelCost).filter((k) => channelCost[k] === 0);
+  const buyUrl = `${SITE.app}${buy.page}`;
+  const channelRows = Object.entries(channelCost)
+    .sort((a, b) => a[1] - b[1])
+    .map(
+      ([kind, cost]) => `<tr>
+        <td>${esc(channelName(kind))}</td>
+        <td>${cost === 0 ? 'free' : `${count(cost)} ${cost === 1 ? 'credit' : 'credits'}`}</td>
+      </tr>`,
+    )
+    .join('\n');
+  const packRows = packs
+    .map(
+      (p) => `<tr id="pack-${esc(p.id)}">
+        <td><code class="verb">${esc(p.id)}</code></td>
+        <td class="price">${usd(p.usd)}</td>
+        <td>${count(p.credits)} credits<span class="per">${((p.usd / p.credits) * 100).toFixed(2)}¢ per credit</span></td>
+        <td>${esc(buys(p.credits, channelCost))}</td>
+      </tr>`,
+    )
+    .join('\n');
+  return `${head({
+    title: PRICING.title,
+    description: `moshcode is free and MIT licensed. Notification credits on app.moshcode.sh start at ${usd(
+      Math.min(...packs.map((p) => p.usd)),
+    )}, and a new account starts with ${count(signupBonus)} free credits.`,
+    path: '/pricing',
+  })}
+<section class="page-head">
+  <div class="wrap">
+    <p class="kicker">pricing</p>
+    <h1>${esc(PRICING.heading)}</h1>
+    <p class="lede">${PRICING.lede}</p>
+  </div>
+</section>
+<section class="band">
+  <div class="wrap prose pricing">
+    <h2 id="free">Free</h2>
+    <ul class="prose-list">
+      <li>The moshcode CLI: MIT licensed, free to install and use.</li>
+      <li>A new account on app.moshcode.sh starts with <strong>${count(signupBonus)} credits</strong>.</li>
+      ${free.length ? `<li>${esc(sentence(listOf(free.map(channelName))))} notifications cost 0 credits.</li>` : ''}
+      <li>If your balance cannot cover the paid channels you have switched on, the notification goes out on your free channels only.</li>
+    </ul>
+
+    <h2 id="credits">What a credit buys</h2>
+    <p>Each notification is charged for the channels it was delivered on, and only those.</p>
+    <table class="cmds price-table">
+      <thead><tr><th scope="col">Channel</th><th scope="col">Per notification</th></tr></thead>
+      <tbody>
+${channelRows}
+      </tbody>
+    </table>
+
+    <h2 id="packs">Credit packs</h2>
+    <table class="cmds price-table">
+      <thead><tr><th scope="col">Pack</th><th scope="col">Price</th><th scope="col">Credits</th><th scope="col">Enough for</th></tr></thead>
+      <tbody>
+${packRows}
+      </tbody>
+    </table>
+    <p class="price-buy"><a class="btn" href="${esc(buyUrl)}" rel="noopener">${esc(PRICING.buyLabel)}&nbsp;↗</a></p>
+    <p class="muted small">Buying needs an account with an email address. The button opens your dashboard on app.moshcode.sh. If you are signed out, you sign in or create an account first and are then taken to the dashboard, where each pack has its own button. Payment runs through CoinPay's hosted checkout, and the credits are added to your balance when CoinPay confirms the payment. Each pack is a one-time payment.</p>
+  </div>
+</section>
+${foot()}`;
 }
 
 /** /privacy and /terms: the moshcode product's policy, shared with app.moshcode.sh. No ad. */

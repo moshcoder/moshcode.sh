@@ -1,0 +1,37 @@
+{
+  "source": {
+    "packs": "https://raw.githubusercontent.com/moshcoder/moshcode/main/apps/pwa/src/routes/credits.mjs",
+    "credits": "https://raw.githubusercontent.com/moshcoder/moshcode/main/apps/pwa/src/lib/credits.mjs",
+    "pages": "https://raw.githubusercontent.com/moshcoder/moshcode/main/apps/pwa/src/routes/pages.mjs"
+  },
+  "signupBonus": 100,
+  "channelCost": {
+    "push": 0,
+    "email": 1,
+    "webhook": 0,
+    "slack": 4,
+    "telegram": 4,
+    "sms": 12
+  },
+  "packs": [
+    {
+      "id": "starter",
+      "credits": 1000,
+      "usd": 5
+    },
+    {
+      "id": "pro",
+      "credits": 5000,
+      "usd": 20
+    },
+    {
+      "id": "pit",
+      "credits": 15000,
+      "usd": 50
+    }
+  ],
+  "buy": {
+    "page": "/dashboard",
+    "action": "/credits/buy"
+  }
+}

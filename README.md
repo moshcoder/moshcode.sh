@@ -25,6 +25,7 @@ bun test            # bun test
 | `/` | the landing page |
 | `/commands` | all 51 commands, grouped |
 | `/commands.json` | the same table as data |
+| `/pricing` | what is free, what each credit pack costs and buys, and the button to buy |
 | `/blog` | the post index |
 | `/blog/<slug>` | one post |
 | `/blog/rss.xml` | the feed (`/blog/feed.xml` is the same thing) |
@@ -56,6 +57,29 @@ bun run check                                       # exit 1 if it is stale
 ```
 
 Re-run it after a moshcode release that adds or renames a command.
+
+## The pricing page is generated too
+
+The credit packs are sold by app.moshcode.sh, which lives in the moshcode repo
+(`apps/pwa`), so this site cannot import its constants. `data/pricing.json` is
+built from the source files that hold them: `PACKS` in
+`apps/pwa/src/routes/credits.mjs` (what `POST /credits/buy` sells), and
+`CHANNEL_COST` and `SIGNUP_BONUS` in `apps/pwa/src/lib/credits.mjs`. `/pricing`
+renders from that file and nothing on the page is a number typed here.
+
+The sync also confirms the purchase path the page's button leads to is still
+there (`GET /dashboard` behind sign-in, carrying the form that posts to
+`/credits/buy`). It fails if the path is gone or a constant stops being a plain
+literal, so the page cannot show a price it had to guess or a button with no
+checkout behind it.
+
+```sh
+bun run sync:pricing                               # pull from GitHub
+MOSHCODE_REPO=../moshcode bun run sync:pricing     # or a local checkout
+bun run check                                      # exit 1 if commands.json or pricing.json is stale
+```
+
+Re-run it after the app changes a pack, a channel cost or the signup bonus.
 
 ## Content
 
