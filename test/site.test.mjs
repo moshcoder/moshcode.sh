@@ -165,10 +165,12 @@ test('nav section links are absolute, so they work off the home page', async () 
   assert.doesNotMatch(res.body, /href="#herd"/);
 });
 
-test('the homepage carries no ad unit', async () => {
-  const res = await get('/');
-  assert.equal(res.status, 200);
-  assert.doesNotMatch(res.body, /api\/ads\/frame|data-cp-ad/);
+test('the homepage and the pricing page carry no ad unit', async () => {
+  for (const path of ['/', '/pricing']) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    assert.doesNotMatch(res.body, /api\/ads\/frame|data-cp-ad/, path);
+  }
 });
 
 test('every other public page carries exactly one CrawlProof ad frame, allowed by the CSP', async () => {
@@ -253,11 +255,11 @@ test('pricing page has one button, and it starts the purchase on the app', async
   assert.doesNotMatch(body.split('<main id="main">')[1].split('</main>')[0], /<form/);
 });
 
-test('pricing copy carries no em or en dash, and one ad frame like every inner page', async () => {
+test('pricing copy carries no em or en dash, and no ad frame', async () => {
   const { body } = await get('/pricing');
   const main = body.split('<main id="main">')[1].split('</main>')[0];
   assert.doesNotMatch(main, /[–—]/);
-  assert.equal((body.match(/crawlproof\.com\/api\/ads\/frame/g) ?? []).length, 1);
+  assert.doesNotMatch(body, /crawlproof\.com\/api\/ads\/frame/);
 });
 
 test('the nav, the footer, the sitemap and llms.txt all reach /pricing', async () => {
