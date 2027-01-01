@@ -89,17 +89,18 @@ ${extraHead}
   </div>
 </header>
 <main id="main">
-${path === '/' || !ad ? '' : adUnit()}`;
+${NO_AD_PATHS.has(path) || !ad ? '' : adUnit()}`;
 }
 
 // One CrawlProof ad unit (slot 71955dcb, https://crawlproof.com/ads/slots) on
-// every public page except the homepage, at the top of the content (never
+// every public page except the homepage and /pricing, at the top of the content (never
 // against the footer). This site's CSP allows no inline style
 // and only 'self' images, and ad.js renders into a srcdoc iframe that would
 // inherit that policy, so it uses the script-free cross-origin frame instead:
 // one frame-src entry, no third-party JS, nothing written to localStorage.
 // text_link is the only fluid format (40px at any width, its own "Sponsored"
 // mark), so it never crops on a phone and needs no viewport measurement.
+export const NO_AD_PATHS = new Set(['/', '/pricing']);
 export const AD_SLOT = '71955dcb-8cb9-46fe-8df5-e870d973a8e2';
 export const AD_FRAME_SRC = `https://crawlproof.com/api/ads/frame?slot=${AD_SLOT}&format=text_link`;
 
